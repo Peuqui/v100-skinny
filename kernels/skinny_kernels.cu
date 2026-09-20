@@ -1886,7 +1886,398 @@ torch::Tensor skinny_gemm_qpn8(torch::Tensor x, torch::Tensor qcodes,
   return y;
 }
 
+// ---------------------------------------------------------------------------
+// Grouped MoE SIMT kernel: one launch for all
+// experts of a layer. Routing is device-side -- `perm` lists the (token,
+// topk) slots sorted by expert, `offsets[e]..offsets[e+1]` is expert e's
+// range -- so there is no host sync and the launch is CUDA-graph safe.
+// Grid (N/8, E): a block whose expert has no rows exits before touching
+// its weights, so only selected experts are read. Rows per expert are
+// bounded by the token count (<= 8 on the decode/verify path); the inner
+// loop is dispatched block-uniformly on that count so a one-row expert
+// pays one row's FMAs, not eight.
+// ---------------------------------------------------------------------------
+template <int M, int KC>
+DEV_INLINE void moe_simt_rows(const uint8_t *__restrict__ crow,
+                              const uint8_t *__restrict__ srow,
+                              const half *const *__restrict__ xrows,
+                              half2 *__restrict__ xs, int cnt, int K,
+                              half2 gm2, float *__restrict__ accf) {
+  constexpr int P2 = KC / 2;
+  const int lane = threadIdx.x & 31;
+  int k0 = 0;
+  for (; k0 + KC <= K; k0 += KC) {
+    __syncthreads();
+    for (int idx = threadIdx.x; idx < cnt * (KC / 8); idx += blockDim.x) {
+      const int m = idx / (KC / 8), j4 = idx % (KC / 8);
+      const uint4 v = *reinterpret_cast<const uint4 *>(xrows[m] + k0 + j4 * 8);
+      stage_pairs(xs + m * P2, j4 * 4, v);
+    }
+    __syncthreads();
+#pragma unroll
+    for (int i = 0; i < KC / 512; i++) {
+      const int s = lane + 32 * i;
+      const uint2 q2 = *reinterpret_cast<const uint2 *>(crow + (k0 >> 1) + s * 8);
+      const half2 sc2 = __hmul2(fp8e4m3_to_half2(srow[(k0 >> 4) + s]), gm2);
+      half2 acch[M];
+#pragma unroll
+      for (int m = 0; m < M; m++) acch[m] = __float2half2_rn(0.f);
+#pragma unroll
+      for (int w = 0; w < 2; w++) {
+        half2 w4[4];
+        const unsigned qw = w == 0 ? q2.x : q2.y;
+#ifndef SKINNY_LUT_CVT
+        dequant8_tm(qw, sc2, w4);
+#else
+#pragma unroll
+        for (int pi = 0; pi < 4; pi++) w4[pi] = dequant_pair(qw, pi, sc2);
+#endif
+#pragma unroll
+        for (int pi = 0; pi < 4; pi++) {
+          const int psw = swz(s * 8 + w * 4 + pi);
+#pragma unroll
+          for (int m = 0; m < M; m++)
+            acch[m] = __hfma2(w4[pi], xs[m * P2 + psw], acch[m]);
+        }
+      }
+#pragma unroll
+      for (int m = 0; m < M; m++) {
+        const float2 f = __half22float2(acch[m]);
+        accf[m] += f.x + f.y;
+      }
+    }
+  }
+  const int tail = K - k0;
+  if (tail > 0) {
+    __syncthreads();
+    for (int idx = threadIdx.x; idx < cnt * (tail / 8); idx += blockDim.x) {
+      const int m = idx / (tail / 8), j4 = idx % (tail / 8);
+      const uint4 v = *reinterpret_cast<const uint4 *>(xrows[m] + k0 + j4 * 8);
+      stage_pairs(xs + m * P2, j4 * 4, v);
+    }
+    __syncthreads();
+    const int nseg = tail >> 4;
+    for (int s = lane; s < nseg; s += 32) {
+      const uint2 q2 = *reinterpret_cast<const uint2 *>(crow + (k0 >> 1) + s * 8);
+      const half2 sc2 = __hmul2(fp8e4m3_to_half2(srow[(k0 >> 4) + s]), gm2);
+      half2 acch[M];
+#pragma unroll
+      for (int m = 0; m < M; m++) acch[m] = __float2half2_rn(0.f);
+#pragma unroll
+      for (int w = 0; w < 2; w++) {
+        half2 w4[4];
+        const unsigned qw = w == 0 ? q2.x : q2.y;
+#ifndef SKINNY_LUT_CVT
+        dequant8_tm(qw, sc2, w4);
+#else
+#pragma unroll
+        for (int pi = 0; pi < 4; pi++) w4[pi] = dequant_pair(qw, pi, sc2);
+#endif
+#pragma unroll
+        for (int pi = 0; pi < 4; pi++) {
+          const int psw = swz(s * 8 + w * 4 + pi);
+#pragma unroll
+          for (int m = 0; m < M; m++)
+            acch[m] = __hfma2(w4[pi], xs[m * P2 + psw], acch[m]);
+        }
+      }
+#pragma unroll
+      for (int m = 0; m < M; m++) {
+        const float2 f = __half22float2(acch[m]);
+        accf[m] += f.x + f.y;
+      }
+    }
+  }
+}
+
+template <int KC>
+__global__ void skinny_nvfp4_moe_simt(const uint8_t *__restrict__ codes,
+                                      const uint8_t *__restrict__ scales,
+                                      const float *__restrict__ gscales,
+                                      const half *__restrict__ x,
+                                      half *__restrict__ y_slots,
+                                      const int *__restrict__ perm,
+                                      const int *__restrict__ offsets,
+                                      int N, int K, int topk,
+                                      int x_slot_major) {
+  constexpr int MMAX = 8;
+  extern __shared__ char smem_raw[];
+  half2 *xs = reinterpret_cast<half2 *>(smem_raw);  // [MMAX][KC/2]
+  __shared__ const half *xrows[MMAX];
+  __shared__ int slots[MMAX];
+
+  const int e = blockIdx.y;
+  const int beg = offsets[e];
+  const int cnt = offsets[e + 1] - beg;
+  if (cnt <= 0) return;  // block-uniform: inactive expert, no weight read
+
+  const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
+  const int n = blockIdx.x * 8 + warp;
+  const uint8_t *crow = codes + ((size_t)e * N + n) * (K >> 1);
+  const uint8_t *srow = scales + ((size_t)e * N + n) * (K >> 4);
+#ifndef SKINNY_LUT_CVT
+  const half2 gm2 = __float2half2_rn(gscales[e] * 16384.f);
+#else
+  const half2 gm2 = __float2half2_rn(gscales[e]);
+#endif
+
+  // Rows per expert are usually <= the token count, but hash routing can
+  // hand one expert the same token twice, so an expert may exceed MMAX
+  // rows. Process MMAX rows per pass; the rare extra pass re-reads this
+  // expert's weights once more.
+  for (int base = 0; base < cnt; base += MMAX) {
+    const int rows = min(MMAX, cnt - base);
+    __syncthreads();  // previous pass done with slots/xrows/xs
+    if (threadIdx.x < MMAX) {
+      const int m = threadIdx.x;
+      const int slot = m < rows ? perm[beg + base + m] : 0;
+      slots[m] = slot;
+      // x is either token-major [T,K] (w13: gather by token) or
+      // slot-major [S,K] (w2: the activation already lives per slot).
+      xrows[m] = x + (size_t)(x_slot_major ? slot : slot / topk) * K;
+    }
+    __syncthreads();
+
+    float accf[MMAX];
+#pragma unroll
+    for (int m = 0; m < MMAX; m++) accf[m] = 0.f;
+
+    if (rows == 1)      moe_simt_rows<1, KC>(crow, srow, xrows, xs, rows, K, gm2, accf);
+    else if (rows == 2) moe_simt_rows<2, KC>(crow, srow, xrows, xs, rows, K, gm2, accf);
+    else if (rows <= 4) moe_simt_rows<4, KC>(crow, srow, xrows, xs, rows, K, gm2, accf);
+    else                moe_simt_rows<8, KC>(crow, srow, xrows, xs, rows, K, gm2, accf);
+
+#pragma unroll
+    for (int m = 0; m < MMAX; m++) {
+      float v = accf[m];
+#pragma unroll
+      for (int o = 16; o > 0; o >>= 1) v += __shfl_xor_sync(~0u, v, o);
+      if (lane == 0 && m < rows) y_slots[(size_t)slots[m] * N + n] = __float2half(v);
+    }
+  }
+}
+
+// y_slots[S, N] (S = tokens*topk, slot-major) = x[token(slot)] @ W[expert(slot)]
+void skinny_moe_simt(torch::Tensor x, torch::Tensor codes, torch::Tensor scales,
+                     torch::Tensor gscales, torch::Tensor perm,
+                     torch::Tensor offsets, int64_t topk, torch::Tensor y_slots,
+                     bool x_slot_major, int64_t num_tokens) {
+  TORCH_CHECK(x.is_cuda() && x.dtype() == torch::kHalf && x.is_contiguous());
+  TORCH_CHECK(codes.is_cuda() && codes.dtype() == torch::kUInt8 && codes.is_contiguous());
+  TORCH_CHECK(scales.is_cuda() && scales.dtype() == torch::kUInt8 && scales.is_contiguous());
+  TORCH_CHECK(gscales.is_cuda() && gscales.dtype() == torch::kFloat && gscales.is_contiguous());
+  TORCH_CHECK(perm.is_cuda() && perm.dtype() == torch::kInt && perm.is_contiguous());
+  TORCH_CHECK(offsets.is_cuda() && offsets.dtype() == torch::kInt && offsets.is_contiguous());
+  TORCH_CHECK(y_slots.is_cuda() && y_slots.dtype() == torch::kHalf && y_slots.is_contiguous());
+  const int64_t T = num_tokens, K = x.size(1);
+  TORCH_CHECK(x.size(0) == (x_slot_major ? T * topk : T), "x rows mismatch");
+  const int64_t E = codes.size(0), N = codes.size(1);
+  TORCH_CHECK(codes.size(2) * 2 == K, "codes/x K mismatch");
+  TORCH_CHECK(scales.size(0) == E && scales.size(1) == N && scales.size(2) * 16 == K);
+  TORCH_CHECK(gscales.size(0) == E && offsets.size(0) == E + 1);
+  TORCH_CHECK(perm.size(0) == T * topk && y_slots.size(0) == T * topk && y_slots.size(1) == N);
+  TORCH_CHECK(T <= 8, "grouped simt MoE serves <= 8 tokens (decode/verify); got ", T);
+  TORCH_CHECK(K % 128 == 0 && K >= 128 && N % 8 == 0);
+  constexpr int KC = 1024;
+  const dim3 grid((unsigned)(N / 8), (unsigned)E), block(256);
+  const int smem = 8 * (KC / 2) * sizeof(half2);
+  auto stream = at::cuda::getCurrentCUDAStream();
+  skinny_nvfp4_moe_simt<KC><<<grid, block, smem, stream>>>(
+      codes.data_ptr<uint8_t>(), scales.data_ptr<uint8_t>(),
+      gscales.data_ptr<float>(),
+      reinterpret_cast<const half *>(x.data_ptr<at::Half>()),
+      reinterpret_cast<half *>(y_slots.data_ptr<at::Half>()),
+      perm.data_ptr<int>(), offsets.data_ptr<int>(), (int)N, (int)K, (int)topk,
+      x_slot_major ? 1 : 0);
+  C10_CUDA_KERNEL_LAUNCH_CHECK();
+}
+
+// ---------------------------------------------------------------------------
+// Grouped MoE QPN kernel: the moe_simt routing
+// skeleton (device-side perm/offsets, inactive experts exit before touching
+// their weights, CUDA-graph safe) driving the QPN2 tensor-core
+// dataflow (mma.m8n8k4 on fragment-order prepacked weights, SPLITK warps
+// splitting K on one N=32 tile, NACC independent accumulator fragments).
+// Weights must be prepacked per expert with the dense shim's _qpn_prepack
+// permutation: [E][tile N/32][group K/16][lane 32] x 8B codes + 1B scales.
+// A rows come through the slot indirection (token-major x for w13,
+// slot-major for w2) instead of qpn2's contiguous x.
+// Routing arrives COMPACT: grid.y spans slot-count-many group slots (a
+// static bound, so it captures into CUDA graphs), `gids[grp]` names the
+// group's expert and `goff[grp]..goff[grp+1]` its slot range; padding
+// groups carry an empty range and exit. This keeps the launch independent
+// of the expert count -- with a per-expert grid, many-expert models
+// (E=512, top-k 10, T=1) schedule thousands of empty blocks that cost
+// more than the actual work.
+// ---------------------------------------------------------------------------
+template <int SPLITK, int NACC>
+__global__ void __launch_bounds__(32 * SPLITK)
+skinny_nvfp4_moe_qpn(const uint8_t *__restrict__ qcodes,
+                                     const uint8_t *__restrict__ qscales,
+                                     const float *__restrict__ gscales,
+                                     const half *__restrict__ x,
+                                     half *__restrict__ y_slots,
+                                     const int *__restrict__ perm,
+                                     const int *__restrict__ gids,
+                                     const int *__restrict__ goff,
+                                     int N, int K, int topk,
+                                     int x_slot_major) {
+  constexpr int MMAX = 8;
+  __shared__ float cs[SPLITK][256];
+  __shared__ const half *xrows[MMAX];
+  __shared__ int slots[MMAX];
+
+  const int grp = blockIdx.y;
+  const int beg = goff[grp];
+  const int cnt = goff[grp + 1] - beg;
+  if (cnt <= 0) return;  // block-uniform: padding group, no weight read
+  const int e = gids[grp];
+
+  const int lane = threadIdx.x & 31, warp = threadIdx.x >> 5;
+  const int tile = blockIdx.x;
+  const int qp = (lane >> 2) & 3;
+  const int r = (lane & 3) + ((lane & 16) ? 4 : 0);
+  const int G = K >> 4, Gq = G / SPLITK;
+  const int g0 = warp * Gq;
+  const uint2 *cb = reinterpret_cast<const uint2 *>(qcodes) +
+                    ((size_t)e * (N >> 5) + tile) * G * 32 + lane;
+  const uint8_t *sb =
+      qscales + ((size_t)e * (N >> 5) + tile) * G * 32 + lane;
+  const half2 gm2 = __float2half2_rn(gscales[e] * 16384.f);
+
+  // Same multi-pass as moe_simt: an expert with more than MMAX slots (hash
+  // routing at decode, any prefill chunk) takes one pass per MMAX rows, each
+  // re-reading this tile's weights.
+  for (int base = 0; base < cnt; base += MMAX) {
+    const int rows = min(MMAX, cnt - base);
+    __syncthreads();  // previous pass done with slots/xrows/cs
+    if (threadIdx.x < MMAX) {
+      const int m = threadIdx.x;
+      const int slot = m < rows ? perm[beg + base + m] : 0;
+      slots[m] = slot;
+      xrows[m] = x + (size_t)(x_slot_major ? slot : slot / topk) * K;
+    }
+    __syncthreads();
+    const half *xr = r < rows ? xrows[r] : nullptr;
+
+    float c[NACC][8];
+#pragma unroll
+    for (int a = 0; a < NACC; a++)
+#pragma unroll
+      for (int i = 0; i < 8; i++) c[a][i] = 0.f;
+
+#pragma unroll 4
+    for (int g = g0; g < g0 + Gq; g++) {
+      const uint2 q2 = __ldcs(cb + (size_t)g * 32);
+      const half2 sc2 =
+          __hmul2(fp8e4m3_to_half2(__ldg(sb + (size_t)g * 32)), gm2);
+      half2 b[8];
+      dequant8_tm(q2.x, sc2, b + 0);
+      dequant8_tm(q2.y, sc2, b + 4);
+      const unsigned *B = reinterpret_cast<const unsigned *>(b);
+      uint4 a01 = make_uint4(0, 0, 0, 0), a23 = make_uint4(0, 0, 0, 0);
+      if (xr) {
+        a01 = *reinterpret_cast<const uint4 *>(xr + g * 16);
+        a23 = *reinterpret_cast<const uint4 *>(xr + g * 16 + 8);
+      }
+      const unsigned *A0 = reinterpret_cast<const unsigned *>(&a01);
+      const unsigned *A1 = reinterpret_cast<const unsigned *>(&a23);
+      MMA_8N8K4(c[0], A0[0], A0[1], B[0], B[1]);
+      MMA_8N8K4(c[1 % NACC], A0[2], A0[3], B[2], B[3]);
+      MMA_8N8K4(c[2 % NACC], A1[0], A1[1], B[4], B[5]);
+      MMA_8N8K4(c[3 % NACC], A1[2], A1[3], B[6], B[7]);
+    }
+
+#pragma unroll
+    for (int a = 1; a < NACC; a++)
+#pragma unroll
+      for (int i = 0; i < 8; i++) c[0][i] += c[a][i];
+
+#pragma unroll
+    for (int i = 0; i < 8; i++) {
+      const int row = (i & 2) | ((lane & 16) ? 4 : 0) | (lane & 1);
+      const int col = (i & 1) | (((lane >> 1) & 1) << 1) | ((i >> 2) << 2);
+      cs[warp][row * 32 + qp * 8 + col] = c[0][i];
+    }
+    __syncthreads();
+    for (int t = threadIdx.x; t < 256; t += blockDim.x) {
+      float v = 0.f;
+#pragma unroll
+      for (int w = 0; w < SPLITK; w++) v += cs[w][t];
+      const int row = t >> 5, col = t & 31;
+      if (row < rows)
+        y_slots[(size_t)slots[row] * N + (size_t)tile * 32 + col] =
+            __float2half(v);
+    }
+  }
+}
+
+// y_slots[S, N] (S = tokens*topk, slot-major) = x[row(slot)] @ W[expert(slot)]
+// with W in per-expert QPN fragment order (see _qpn_prepack).
+void skinny_moe_qpn(torch::Tensor x, torch::Tensor qcodes,
+                    torch::Tensor qscales, torch::Tensor gscales,
+                    torch::Tensor perm, torch::Tensor gids,
+                    torch::Tensor goff, int64_t topk,
+                    torch::Tensor y_slots, bool x_slot_major,
+                    int64_t num_tokens, int64_t splitk, int64_t nacc) {
+  TORCH_CHECK(x.is_cuda() && x.dtype() == torch::kHalf && x.is_contiguous());
+  TORCH_CHECK(qcodes.is_cuda() && qcodes.dtype() == torch::kUInt8 &&
+              qcodes.is_contiguous());
+  TORCH_CHECK(qscales.is_cuda() && qscales.dtype() == torch::kUInt8 &&
+              qscales.is_contiguous());
+  TORCH_CHECK(gscales.is_cuda() && gscales.dtype() == torch::kFloat &&
+              gscales.is_contiguous());
+  TORCH_CHECK(perm.is_cuda() && perm.dtype() == torch::kInt && perm.is_contiguous());
+  TORCH_CHECK(gids.is_cuda() && gids.dtype() == torch::kInt && gids.is_contiguous());
+  TORCH_CHECK(goff.is_cuda() && goff.dtype() == torch::kInt &&
+              goff.is_contiguous());
+  TORCH_CHECK(y_slots.is_cuda() && y_slots.dtype() == torch::kHalf &&
+              y_slots.is_contiguous());
+  const int64_t T = num_tokens, K = x.size(1);
+  const int64_t E = gscales.size(0), N = y_slots.size(1);
+  const int64_t S = T * topk;
+  TORCH_CHECK(x.size(0) == (x_slot_major ? S : T), "x rows mismatch");
+  TORCH_CHECK(qcodes.numel() == E * N * (K >> 1), "qpn codes size");
+  TORCH_CHECK(qscales.numel() == E * N * (K >> 4), "qpn scales size");
+  TORCH_CHECK(gids.size(0) == S && goff.size(0) == S + 1, "compact routing size");
+  TORCH_CHECK(perm.size(0) == S && y_slots.size(0) == S);
+  TORCH_CHECK(S <= 65535, "grouped qpn MoE: tokens * topk = ", S,
+              " exceeds the CUDA grid y limit");
+  TORCH_CHECK(K % 64 == 0 && (K / 16) % splitk == 0, "K/SPLITK");
+  TORCH_CHECK(N % 32 == 0, "N % 32");
+  const dim3 grid((unsigned)(N / 32), (unsigned)S);
+  auto stream = at::cuda::getCurrentCUDAStream();
+
+#define LAUNCH_MOE_QPN(SPv, NAv)                                            \
+  skinny_nvfp4_moe_qpn<SPv, NAv>                                            \
+      <<<grid, dim3(32 * SPv), 0, stream>>>(                                \
+          qcodes.data_ptr<uint8_t>(), qscales.data_ptr<uint8_t>(),          \
+          gscales.data_ptr<float>(),                                        \
+          reinterpret_cast<const half *>(x.data_ptr<at::Half>()),           \
+          reinterpret_cast<half *>(y_slots.data_ptr<at::Half>()),           \
+          perm.data_ptr<int>(), gids.data_ptr<int>(), goff.data_ptr<int>(), \
+          (int)N, (int)K, (int)topk, x_slot_major ? 1 : 0)
+
+  const int key = (int)(splitk * 10 + nacc);
+  switch (key) {
+    case 81: LAUNCH_MOE_QPN(8, 1); break;
+    case 82: LAUNCH_MOE_QPN(8, 2); break;
+    case 161: LAUNCH_MOE_QPN(16, 1); break;
+    case 162: LAUNCH_MOE_QPN(16, 2); break;
+    case 321: LAUNCH_MOE_QPN(32, 1); break;
+    case 322: LAUNCH_MOE_QPN(32, 2); break;
+    default: TORCH_CHECK(false, "moe_qpn splitk in {8,16,32}, nacc in {1,2}");
+  }
+#undef LAUNCH_MOE_QPN
+  C10_CUDA_KERNEL_LAUNCH_CHECK();
+}
+
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
+  m.def("moe_simt", &skinny_moe_simt,
+        "grouped NVFP4 MoE GEMM (SIMT, device-side routing, tokens<=8)");
+  m.def("moe_qpn", &skinny_moe_qpn,
+        "grouped NVFP4 MoE GEMM (mma.m8n8k4 on prepacked fragments, "
+        "compact device-side routing, 8 rows per weight read)");
   m.def("gemm_qpn8", &skinny_gemm_qpn8,
         "skinny FP8 E4M3 GEMM (QPN8, M<=8)");
   m.def("gemm_qpn8_mt2", &skinny_gemm_qpn8_mt2,

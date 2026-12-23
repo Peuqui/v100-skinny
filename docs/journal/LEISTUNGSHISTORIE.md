@@ -1361,3 +1361,14 @@ Offen: Prefill über der Grenze von 3,75 s; Profil läuft (`v2-build/c1-prof/`),
 | Erstes Token 170k / 283k / 962k (kein A/B, Vergleich mit dem Abnahmelauf) | s, weniger ist besser | 107,9 / 191,1 / 807,96 | 83,84 / 147,45 / 659,61 |
 
 Speicher je Karte gleich. Einzelheiten: `v2-build/c1-r15/ERGEBNIS.md`.
+
+**Nachtrag 23.12., A/B Kopierweg des All-Reduce (`--comm-copy-path`, Zeilenstücke der KDA-Attention) in C1**, Kopf b0b0961ef5 samt #2082, Reihenfolge G K G K, `v2-build/c1-gesamt/ab/1223-1130`:
+
+| Größe | Einheit, Richtung | ohne (G1 / G2) | mit (K1 / K2) |
+|---|---|---|---|
+| Prefill 8687 Token | s, weniger ist besser | 4,582 / 4,573 (1896 / 1900 tok/s) | 4,572 / 4,571 (1900 / 1901 tok/s) |
+| Prefill 67 698 Token | s, weniger ist besser | 30,425 / 30,413 (2225 / 2226 tok/s) | 30,665 / 30,706 (2208 / 2205 tok/s) |
+| Decode kurz greedy | tok/s, mehr ist besser | 68,51 / 68,19 (14,60 / 14,67 ms) | 68,59 / 68,61 (14,58 / 14,58 ms) |
+| Erstes Token 170k / 283k / 962k (nur K2) | s, weniger ist besser | nicht gemessen | 79,0 / 133,2 / 485,7 |
+
+Kein Gewinn im ganzen Modell, bei 64k 0,8 bis 1,0 % langsamer; der Schalter bleibt aus. Ursache wird profiliert (`v2-build/c1-prof2`).

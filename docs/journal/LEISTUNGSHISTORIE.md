@@ -1372,3 +1372,15 @@ Speicher je Karte gleich. Einzelheiten: `v2-build/c1-r15/ERGEBNIS.md`.
 | Erstes Token 170k / 283k / 962k (nur K2) | s, weniger ist besser | nicht gemessen | 79,0 / 133,2 / 485,7 |
 
 Kein Gewinn im ganzen Modell, bei 64k 0,8 bis 1,0 % langsamer; der Schalter bleibt aus. Ursache wird profiliert (`v2-build/c1-prof2`).
+
+**Nachtrag 23.12., A/B Stückgröße des Prefills in C1**, Kopf b0b0961ef5, Reihenfolge A B C A B C, `v2-build/c1-gesamt/ab/1223-1231`:
+
+| Größe | Einheit, Richtung | 1024 ohne Kopierweg (A1 / A2) | 2048 mit (B1 / B2) | 2048 ohne (C1 / C2) |
+|---|---|---|---|---|
+| Prefill 8687 Token | s, weniger ist besser | 4,578 / 4,582 (1898 / 1896 tok/s) | 4,600 / 4,601 (1888 tok/s) | 4,826 / 4,826 (1800 tok/s) |
+| Prefill 67 698 Token | s, weniger ist besser | 30,50 / 30,50 (2220 tok/s) | 27,48 / 27,52 (2463 / 2460 tok/s) | 29,31 / 29,31 (2310 tok/s) |
+| Decode kurz greedy | tok/s, mehr ist besser | 68,54 / 68,20 (14,59 / 14,66 ms) | 68,29 / 68,26 (14,64 / 14,65 ms) | 69,04 / 69,25 (14,48 / 14,44 ms) |
+| KV-Kapazität | Token, mehr ist besser | 987 856 | 913 936 | 913 936 |
+| Erstes Token 170k / 283k / 888k (nur B2) | s, weniger ist besser | nicht gemessen | 70,2 / 118,6 / 397,4 | nicht gemessen |
+
+Stück 2048 mit Kopierweg ist bei 64k 9,8 % schneller, bei kurzen Prompts gleich, kostet aber 7,5 % Kontext. Nicht übernommen (Peuqui: Kontext geht vor ein paar Sekunden Prefill); neue Bewertung nach dem Arbeitsbereich nach Bedarf.

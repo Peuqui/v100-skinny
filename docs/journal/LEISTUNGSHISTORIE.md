@@ -1350,3 +1350,14 @@ Kein A/B gegen PP5: anderer Codestand, PP5 mit Stück 2048, je ein Boot.
 | KV-Kapazität | Token, mehr ist besser | 1 051 712 | 985 552 |
 
 Offen: Prefill über der Grenze von 3,75 s; Profil läuft (`v2-build/c1-prof/`), Prefill-Überlappung für GLM noch nicht gebaut.
+
+**Nachtrag 23.12., A/B nur #2082 (Tensorkerne für die INT8-Latent-Attention) in C1**, Reihenfolge P T P T, `v2-build/c1-tc/ab/1223-0927`:
+
+| Größe | Einheit, Richtung | ohne | mit #2082 |
+|---|---|---|---|
+| Prefill 8687 Token | s, weniger ist besser | 5,78–5,85 (1485–1503 tok/s) | 4,61–4,68 (1856–1884 tok/s) |
+| Prefill 67 698 Token | s, weniger ist besser | 40,68–40,69 (1664 tok/s) | 31,30–31,31 (2163 tok/s) |
+| Decode kurz greedy | tok/s, mehr ist besser | 65,6–70,3 | 66,1–69,2 |
+| Erstes Token 170k / 283k / 962k (kein A/B, Vergleich mit dem Abnahmelauf) | s, weniger ist besser | 107,9 / 191,1 / 807,96 | 83,84 / 147,45 / 659,61 |
+
+Speicher je Karte gleich. Einzelheiten: `v2-build/c1-r15/ERGEBNIS.md`.

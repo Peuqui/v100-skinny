@@ -1287,3 +1287,66 @@ beide, Texte 8/8 tokengleich. Umstellung 24.11. 23:56 bis 25.11. 01:16, Kontroll
 | 27B | 57,12 → 57,17 | 77,30 → 77,39 | 5,54 → 5,52 | 851 394 |
 
 Tag `verified-2026-11-25-prod-v16`, Rücksprung `rollback_prod_v16_2026-11-24.sh <key>`.
+
+## 20.12.2026: V2 gegen V1 v18, GLM-5.3-Flash NVFP4 auf PP5 (fork-v2 `b8f0a81f9e`, `v2-prod`)
+
+Erster Vergleich des V2-Integrationsstands mit der V1-Produktion (v18, Triton-Release-Wheel) für dasselbe Modell, dieselben fünf Karten (Reihenfolge 1,3,4,0,2) und
+dieselben Werkzeuge (`glm_ab_client.py`, `spec_length_probe`, `gsm8k_api_client.py`, `longctx_decode_probe.py`, `quality_run.py`, `gpu_log.sh`). Ein Lauf je Arm unter
+`gpu_lock.sh all`, kein A/B/A/B (V2 läuft neben V1, nichts umgestellt). V2-Logs unter `v2-build/review/v2-vs-v1/` (`arm-v2-spec.log`, `arm-v2-spec-b.log`,
+`arm-v2-nospec.log`, `arm-v2-d.log`, Rohdaten in `v2-spec/`, `v2-spec-b/`, `v2-nospec/`, `v2-v1text/`); V1-Werte aus `ab_trel_glm_2026-12-15a.log`,
+`validate_rel_glm_2026-12-15.log`, `v2-build/review/p0_glm_v1_nospec_2026-12-19.log` (V1 ohne Entwurf) und `ab_v15_glm_2026-11-23a.log` (Spec-Probe).
+V2-Zähler: `/v1/1cat/status` (`accepted_tokens` enthält den Bonus-Token, „angenommen je Runde" = `accepted_tokens − rounds`, damit gleich der vLLM-Zählung). Der V2-Zähler `draft_accepted` blieb in diesen Läufen null (Fehler im PP-Zählpfad, behoben in `16d9f2f9ca`); deshalb diese Rechnung.
+Entwurf V2: INT8-Drafter (`drafter-pack-int8`), adaptive Prüflänge (Vorgabe), Sampling über den gemeinsamen Rejection-Schritt.
+
+| Größe | Einheit, Richtung | V1 v18 | V2 | Log |
+|---|---|---|---|---|
+| Boot bis erste Antwort | s, weniger ist besser | — | 207 (3:27 min) | `arm-v2-spec.log` |
+| Prefill 8687 Token | s, weniger ist besser | 3,75–3,79 (2310 tok/s) | 2,94 mit Entwurf (2959 tok/s), 2,78 ohne (3122 tok/s) | `arm-v2-spec.log`, `arm-v2-nospec.log` |
+| Decode kurz greedy, 192 Token | tok/s, mehr ist besser | 48,4–50,8 (Historie 51,16) | 74,66 (63,4/74,7/74,8) | `arm-v2-spec.log` |
+| Decode lang nach 8687 Token Prompt | tok/s, mehr ist besser | 57,7–62,3 | 71,9 | `arm-v2-spec.log` |
+| Decode kurz ohne Spekulation | tok/s, mehr ist besser | 28,12 (35,6 ms/Token) | 34,01 (29,4 ms/Token), +21 % | `arm-v2-nospec.log` |
+| Spec-Probe greedy (16 Anfragen): angenommen je Runde | Token je Runde, mehr ist besser | 1,80 | 2,03 | `v2-spec/spec_probe.json` |
+| Spec-Probe greedy: Rundenzeit | ms, weniger ist besser | 53,7 | 50,4 | dto. |
+| Spec-Probe greedy: Decode | tok/s, mehr ist besser | 51,05 | 61,50 | dto. |
+| AIfred-Sampling (T 1,0, top_p 1,0, min_p 0,1; V2 zusätzlich top_k 40): angenommen je Runde | Token je Runde, mehr ist besser | 1,35 | 1,36 | dto. |
+| AIfred-Sampling: Rundenzeit | ms, weniger ist besser | 48,6 | 43,8 | dto. |
+| AIfred-Sampling: Decode | tok/s, mehr ist besser | 45,6 | 50,06 | dto. |
+| GSM8K, 30 Fragen: richtig | von 30, mehr ist besser | 29 | 29 (0 ungültig, 0 abgeschnitten) | `arm-v2-spec-b.log` |
+| GSM8K-Decode | tok/s, mehr ist besser | 69,0–70,7 (Historie 70,73) | 81,17 | dto. |
+| GSM8K-Annahmelänge | Token je Runde, mehr ist besser | 4,887 | 5,19 | dto. |
+| Erstes Token, Prompt 31k | s, weniger ist besser | 11,6 | 8,5–10,1 | `arm-v2-spec.log`, `arm-v2-spec-b.log` |
+| Erstes Token, Prompt 170k | s, weniger ist besser | 60,3–60,6 | 39,1–39,2 | dto. |
+| Erstes Token, Prompt 283k | s, weniger ist besser | 102,7–103,2 | 68,6 | dto. |
+| Erstes Token, Prompt 516 196 (derselbe Text wie V1) | s, weniger ist besser | 193,3–194,2 | 138,6 | `arm-v2-d.log` |
+| Decode je Runde bei 516 196 Token | ms, weniger ist besser | 70,0–73,7 | 66,1 (56,4 tok/s gegen 58,1–58,9) | dto. |
+| Erstes Token, Prompt 573k / 1,03 Mio | s, weniger ist besser | (über V1-Maximalkontext) | 164,2 / 365,4 | `arm-v2-spec-b.log`, `arm-v2-spec.log` |
+| KV-Kapazität | Token, mehr ist besser | 578 996 | 1 051 712 (INT8 je Token und Kopf), `max_context` 1 048 576 | Stage-Logs `~/.cache/1cat/logs/glm53-pp5/` |
+| `memory.used` Spitze Karte 0/1/2/3/4 (Boot + Messung) | MiB, weniger ist besser | 47 775–47 895 / 30 028–30 410 / 45 853–46 525 / 30 084 / 30 050–30 450 | 47 803 / 31 824 / 46 361 / 31 124 / 31 156 (ohne Entwurf 47 537 / 31 776 / 43 763 / 30 992 / 30 992) | `arm-v2-spec.log`, `arm-v2-nospec.log` |
+
+Kontrolllauf V2 (Qualitätsfragen von Hand gelesen): motor, zug (84 km/h), logik (David, Ben), code_bug, summary (zwei Sätze), english richtig; kuanda weist die Person
+zurück (bestanden); prime endet wie in V1 bei 1500 Token (Länge), Code bis dahin richtig. Texte weichen im Wortlaut von V1 ab (greedy-Numerik), inhaltlich gleichwertig.
+Wiederholbarkeit: Schrittzahlen im Langkontext in beiden Läufen gleich (112/92/102), Erstes-Token-Zeiten 39,17/39,12 und 68,6/68,6 s.
+
+Hinweise zur Lesart: (1) Decode kurz hängt vom Text ab (Eisenbahn-Prompts), maßgeblich sind die Spec-Probe und GSM8K. (2) Die V1-Werte der Spec-Probe stammen aus
+dem letzten V1-Lauf mit genau dieser Probe (v15, ohne top_k); ein V1-v18-Arm mit top_k 40 kommt mit der A/B zur Produktionsumstellung. (3) Ein erster V2-Langkontextlauf
+nannte 573k statt 516k Token: kein Tokenizer-Unterschied, sondern ein anderer Text (die Probe `LONGCTX_EXTRA` schneidet nicht auf ein Limit, V1s Maximalprompt wird von
+`fitted()` auf `max_model_len − 400 = 523 888` gekürzt). Prüfung: Token-IDs von V2-`/tokenize` und HF-Tokenizer der V1-venv sind auf zehn Texten (Markdown, Python,
+Deutsch, Ziffern, Unicode, Whitespace, Sondertoken, Wiederholungen), roh und mit Chat-Template, identisch; mit Limit 523 888 zählt V2 genau 516 196 Token wie V1.
+(4) Übergaben zwischen den Stufen kosten im Serve-Pfad 0,25–0,27 ms je Hop (Profil, `v2-vs-v1/v2-prof/logs`), die 0,56 ms des Rigs sind eine Obergrenze.
+
+### GLM-5.3-Flash V2 in C1 (PP3, TP 1/2/2, mit Bildteil), Abnahme 23.12.2026
+
+Kopf a3ddb4bffa, Stück 1024, Entwurf an; volle Tabelle und Einschränkungen: `v2-build/c1-r15/ERGEBNIS.md`, Rohdaten `v2-build/c1-r15/abnahme/1223-0810/`.
+Kein A/B gegen PP5: anderer Codestand, PP5 mit Stück 2048, je ein Boot.
+
+| Größe | Einheit, Richtung | V2 PP5 (20.12.) | V2 C1 |
+|---|---|---|---|
+| Prefill 8687 Token | s, weniger ist besser | 2,94 (2959 tok/s) | 5,81 (1494 tok/s) |
+| Erstes Token 170k / 283k / 516 196 | s, weniger ist besser | 39,2 / 68,6 / 138,6 | 107,9 / 191,1 / 378,2 |
+| Spec-Probe greedy | tok/s, mehr ist besser | 61,50 (50,4 ms je Runde) | 67,55 (44,4 ms je Runde) |
+| Spec-Probe AIfred-Sampling | tok/s, mehr ist besser | 50,06 (43,8 ms je Runde) | 58,79 (39,1 ms je Runde) |
+| Decode kurz greedy | tok/s, mehr ist besser | 74,66 (13,4 ms/Token) | 67,08 (14,9 ms/Token) |
+| GSM8K, 30 Fragen | richtig; tok/s, mehr ist besser | 29; 81,17 | 29; 89,43 |
+| KV-Kapazität | Token, mehr ist besser | 1 051 712 | 985 552 |
+
+Offen: Prefill über der Grenze von 3,75 s; Profil läuft (`v2-build/c1-prof/`), Prefill-Überlappung für GLM noch nicht gebaut.

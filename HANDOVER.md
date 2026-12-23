@@ -4,6 +4,8 @@ Geschrieben auf Peuquis Bitte kurz vor der Kontextkompression, aus dem Gedächtn
 `STAND.md` (Betriebsstand, SSOT), der Code und das Projekt-Gedächtnis (`MEMORY.md`). Vorherige Fassungen:
 `handover/archiv/HANDOVER-2026-10-25-1053.md` (vorige), `…-1050.md`, `…-1015.md`, `…-0250.md`.
 
+**Fortschreibung 15.12.:** 1Cat main ist seit 15.12. V2 (Rust, nur sm_70, kein Turing/GLM); unsere V1-Produktion bleibt v18, die PR-Runde 38 ist eingefroren, die Zweige liegen im Fork. Maßgeblich: oberster Nachtrag in `STAND.md` und `.agent-orc/handover.md`.
+
 **Fortschreibung 02.11. 06:05:** Diese Übergabe ist veraltet. Maßgeblich ist der oberste Nachtrag in `STAND.md` (Produktion, PR-Stapel, nächste Schritte); die letzte ausführliche Übergabe steht in `.agent-orc/handover.md` (29.10.).
 
 **Fortschreibung 25.10. 19:20:** Die jüngste Übergabe ist `.agent-orc/handover.md` (18:25); danach sind die 1Cat-PRs **#1263** (Scheduler-Fix) und **#1264** (GDN-Metadaten-Gates für Turing) gesendet worden (oberster Nachtrag in `STAND.md`, Gedächtnis `reference_1cat_main_red_tests_and_ci_2026-10-25`). Produktion unverändert (GLM prod-sched, 27B q27-meta, DSv4 dsv4-sched). Nächster Hebel: GLM-`lm_head` auf 8 Bit.

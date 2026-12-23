@@ -11,7 +11,22 @@ so", nicht „wie ist es".
 
 ---
 
+## Nachtrag 23.12.2026: GLM-5.3-Flash V2 in C1 abgenommen, noch NICHT Produktion
+
+C1 (PP3, TP 1/2/2, alle fünf Karten, Bildteil, Entwurf) läuft stabil, Qualität und Bilder händisch in Ordnung, Decode überwiegend schneller als V2-PP5. Der Prefill ist
+zwei- bis 2,8-mal langsamer und verfehlt Peuquis Grenze (8,7k Token in 3,75 s, gemessen 5,81 s). Keine Umstellung, bevor das behoben ist. Zahlen: `docs/journal/LEISTUNGSHISTORIE.md`
+(letzter Abschnitt), Einzelheiten `v2-build/c1-r15/ERGEBNIS.md`. Der Testeintrag ist aus llama-swap entfernt, die Packs liegen in `~/.cache/1cat/packs/glm53-c1/`.
+
 ## Laufzeitumgebung (seit 10.09. abends; Nachträge 13.09. und 14.09.)
+
+**Nachtrag 20.12. nachmittags: Integrationsstand `fork-v2` b8f0a81f9e läuft aus `v2-prod`, zwei neue llama-swap-Einträge, erster Vergleich gegen V1 v18 (nichts an V1 umgestellt, kein Push).**
+- **Release:** `onecat` und `lib1cat_sm70.so` aus b8f0a81f9e (Bibliothek aus `v2-build/cpp-glm-g2`, Thin-Tarball `v2-build/dist-g2/onecat-v2-2.3.0-linux-x86_64-sm70-thin.tar.gz`, per `install.sh` nach `v2-prod`; BUILD_INFO `verified-2026-12-19-v2-glm-pp5-ada-41-gb8f0a81f9eda`, RUNPATH `$ORIGIN/../lib`, `libnccl.so.2` unverändert). Alter Stand gesichert in `v2-build/v2-prod-backup-2026-12-20/`. Die PP5-Stufenpacks (`~/.cache/1cat/packs/glm53-pp5-s6`, Format unverändert) passen, kein Neupacken. Der Drafter liegt als Kopie von `drafter-pack-int8` unter `~/.cache/1cat/packs/glm53-dflash2-int8` (2,9 GB), `glm53-pp5-spec/` enthält nur Symlinks (`stage0`–`stage4` → s6, `dflash2` → Drafter).
+- **llama-swap** (Sicherungen `~/.cache/prod-switch-2026-09-29/config.yaml.vor-glm-v2-integration-2026-12-20`, `…vor-v2-groups-prof-2026-12-20`, `…vor-prof-entry-weg-2026-12-20`): `GLM-5.3-Flash-NVFP4-PP5-v2` (v2-prod, `--mtp-steps 6`, adaptive Prüflänge ist Vorgabe, Sampling ohne Flag, `--max-concurrency 1 --gpu-memory-util 0.97 --embed-on-host`, Prefill-Chunk 2048, kurz 1024 bis 16384, Master 29571) und `GLM-5.3-Flash-NVFP4-PP5-v2-nospec` (`--mtp-steps 0`, Port 29572, Packs ohne Drafter). Beide jetzt Mitglied der exklusiven Gruppe `main` (die alten V2-Einträge fehlten dort). Karten 1,3,4,0,2. Die Einträge laufen neben V1 (Gruppenwechsel entlädt sich gegenseitig).
+- **Vergleich gegen V1 v18** (Tabelle mit Einheit und Richtung in `docs/journal/LEISTUNGSHISTORIE.md`, Abschnitt 20.12.2026; Logs `v2-build/review/v2-vs-v1/`): Prefill 8,7k 2,94 gegen 3,75 s, Decode ohne Spekulation 34,0 gegen 28,1 tok/s, AIfred-Sampling 50,1 gegen 45,6 tok/s (Rundenzeit 43,8 gegen 48,6 ms), GSM8K-Decode 81,2 gegen 70,7 tok/s (gleich viele richtig), erstes Token bei 516 196 Token 138,6 gegen 193,3 s, KV 1,05 Mio gegen 0,58 Mio Token; Speicher auf den drei V100 etwa 1,0 bis 1,4 GiB mehr. Boot 3:27 min.
+- **Tokenizer geprüft:** Eine scheinbare Abweichung (573k statt 516k Token für „denselben" Text) war ein Probe-Artefakt (anderer Text, kein Zuschnitt auf das Limit); V2-`/tokenize` und HF-Tokenizer der V1-venv liefern auf zehn Texten identische Token-IDs, mit Limit 523 888 zählt V2 genau 516 196.
+- **Übergaben:** im Serve-Pfad 0,25–0,27 ms je Hop (Profil `ONECAT_PP_PROFILE`), die erhoffte Überlappung von 0,5–1,0 ms gibt es nicht; kein Commit.
+- **Statuszähler behoben (Commit `16d9f2f9ca` auf dem Zweig `glm-g2c`, nicht gepusht; `v2-prod` läuft noch ohne den Fix):** Der PP-Scheduler wird mit `mtp_steps = 0` gebaut (der Spekulator sitzt in den Stufen), `commit_pp_spec_step` nahm aber diese Zahl als Entwurfslänge: `draft_proposed`/`draft_accepted`/`draft_delivered` blieben bei jeder PP-Spekulation null, `rounds_by_k` zeigte die feste `--mtp-steps`. Jetzt melden die Stufen die Prüflänge je Folge (`PpStepResult::verify_len_per_seq`), gezählt wird je Folge mit `k = Prüflänge − 1`. Live auf GLM PP5 (greedy, 174 Runden): vorgeschlagen 872 (= Summe k · `rounds_by_k`), angenommen 504, geliefert 493, geprüft 678 (= angenommen + Runden). Einzelknoten-MTP zählte schon richtig. Tests ohne Karte grün (`cargo test --release --workspace`), clippy, fmt, Hygiene ohne Befund.
+- **Offen:** frischer V1-v18-Arm mit top_k 40 für die A/B zur Produktionsumstellung; Release-Paket mit dem Zähler-Fix neu bauen, wenn `v2-prod` ohnehin erneuert wird.
 
 **Nachtrag 19.12. nachts: V2-GLM-5.3 nach dem Port-Paket (fork-v2 8a7f92d, S6-Pack, INT8-KV) im Kontrolllauf bestanden, ohne Spekulation.**
 - **Port-Paket:** Integrationsbaum aus den Port-Zweigen, Prüfrunde und drei Fix-Zweigen (Kernel, Rust-Kern, Modelle/Tests).

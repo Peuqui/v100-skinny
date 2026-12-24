@@ -1399,3 +1399,6 @@ Stück 2048 mit Kopierweg ist bei 64k 9,8 % schneller, bei kurzen Prompts gleich
 **Aufmerksamkeit im Prefill mit Kopfbreite 256 (v37), PR #2169**, Basis Stand #1972, Verhältnis der Zeiten (weniger ist besser; `v2-build/turing-v37/pr-nativ/PR.md`):
 RTX 8000, nativer Turing-Kern samt neuer Aufteilung gegen den Volta-Kern: 444 Formen, Median 0,691, bestes 0,392, schlechtestes 0,785.
 V100, Volta-Kern nur mit neuer Aufteilung: 448 Formen, davon 68 um mehr als 1 % schneller (Median 0,924, bestes 0,594), der Rest innerhalb von 1 %.
+
+**Nativer Turing-Router, PR #2171**, RTX 8000, Volta-Kern gegen nativen Turing-Kern, Verhältnis der Zeiten (weniger ist besser; `v2-build/turing-router/pr-nativ/PR.md`):
+2306 Formen, Median 0,790, bestes 0,626, schlechtestes 0,9999. Falsche Expertenauswahl bei fast gleichen Logits (Zeilen, weniger ist besser): gepackt 12085 gegen 9931, generisch 16596 gegen 13575.

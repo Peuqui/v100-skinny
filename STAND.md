@@ -11,6 +11,11 @@ so", nicht „wie ist es".
 
 ---
 
+## Nachtrag 24.12.2026: Router-Korrektur als PR #2167 bei 1Cat, keine Änderung am Betrieb
+
+PR #2167 (Kopf 39888b1bb8, auf main 3d6db352c4) behebt falsche Ergebnisse, wenn zwei Streams einer V100 zugleich den MoE-Router oder das schmale W2 benutzen: Der Speicher dafür
+gehört jetzt dem Aufrufer statt neun Variablen je Karte. Zahlen: `docs/journal/LEISTUNGSHISTORIE.md` (letzter Abschnitt). `v2-prod` läuft unverändert, ohne diese Korrektur.
+
 ## Nachtrag 23.12.2026: GLM-5.3-Flash V2 in C1 abgenommen, noch NICHT Produktion
 
 C1 (PP3, TP 1/2/2, alle fünf Karten, Bildteil, Entwurf) läuft stabil, Qualität und Bilder händisch in Ordnung, Decode überwiegend schneller als V2-PP5. Der Prefill ist

@@ -1384,3 +1384,18 @@ Kein Gewinn im ganzen Modell, bei 64k 0,8 bis 1,0 % langsamer; der Schalter blei
 | Erstes Token 170k / 283k / 888k (nur B2) | s, weniger ist besser | nicht gemessen | 70,2 / 118,6 / 397,4 | nicht gemessen |
 
 Stück 2048 mit Kopierweg ist bei 64k 9,8 % schneller, bei kurzen Prompts gleich, kostet aber 7,5 % Kontext. Nicht übernommen (Peuqui: Kontext geht vor ein paar Sekunden Prefill); neue Bewertung nach dem Arbeitsbereich nach Bedarf.
+
+### V2-Einzelkerne, 24.12.2026 (Mikrobenchmarks, kein Modelllauf)
+
+**PR #2167, MoE-Router und W2 auf der V100**, main 3d6db352c4 gegen den PR, Zeit je Aufruf (Quelle: PR-Text, 120 Formen, 5 Prozesse je Karte auf drei V100):
+
+| Form | Einheit, Richtung | main | PR #2167 |
+|---|---|---|---|
+| Router, I 128, 1 Zeile | µs, weniger ist besser | 6,81 | 6,39 |
+| Router, I 128, 8 Zeilen | µs, weniger ist besser | 8,21 | 7,79 |
+| FP8-W2, I 128, 1 Zeile | µs, weniger ist besser | 8,28 | 8,28 |
+| NVFP4 gruppiert, H 2048, 8 Zeilen | µs, weniger ist besser | 31,95 | 31,96 |
+
+**Aufmerksamkeit im Prefill mit Kopfbreite 256 (v37), noch nicht gesendet**, Basis Stand #1972, Verhältnis der Zeiten (weniger ist besser; `v2-build/turing-v37/pr-nativ/PR.md`):
+RTX 8000, nativer Turing-Kern samt neuer Aufteilung gegen den Volta-Kern: 444 Formen, Median 0,691, bestes 0,392, schlechtestes 0,785.
+V100, Volta-Kern nur mit neuer Aufteilung: 448 Formen, davon 68 um mehr als 1 % schneller (Median 0,924, bestes 0,594), der Rest innerhalb von 1 %.

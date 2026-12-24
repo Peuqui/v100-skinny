@@ -11,7 +11,7 @@ so", nicht „wie ist es".
 
 ---
 
-## Nachtrag 24.12.2026: Router-Korrektur als PR #2167 bei 1Cat, keine Änderung am Betrieb
+## Nachtrag 24.12.2026: Router-Korrektur bei 1Cat gemergt (#2167, main dc25bd30a7), keine Änderung am Betrieb
 
 PR #2167 (Kopf 39888b1bb8, auf main 3d6db352c4) behebt falsche Ergebnisse, wenn zwei Streams einer V100 zugleich den MoE-Router oder das schmale W2 benutzen: Der Speicher dafür
 gehört jetzt dem Aufrufer statt neun Variablen je Karte. Zahlen: `docs/journal/LEISTUNGSHISTORIE.md` (letzter Abschnitt). `v2-prod` läuft unverändert, ohne diese Korrektur.

@@ -11,6 +11,12 @@ so", nicht „wie ist es".
 
 ---
 
+## Nachtrag 24.12.2026: Qwen4-35B V2 liest die PLE-Tabelle von der NVMe
+
+Alle vier Einträge `Qwen4-35B-A3B-FP8-RTX-v2`, `-hostmem`, `-split` und `-V100-v2` zeigen auf `~/.cache/1cat/packs/qwen4-tp2-nvme` (Tabelle `ple_ngram_fp8.bin`
+als Kopie, 20 GB, bytegleich geprüft; der Rest sind Links auf `/mnt/speicher/1cat-packs/qwen4-tp2`). Grund: von der HDD nur 7,9 tok/s. Freigabe Peuqui, solange der
+Platz reicht. Rücksprung: Pfad in den vier Einträgen zurückstellen (Sicherung `~/.cache/prod-switch-2026-09-29/config.yaml.vor-ple-nvme-prod`), dann die Kopie wegräumen.
+
 ## Nachtrag 24.12.2026: DFlash2-Zähler bei 1Cat gemergt (#2070 über #2174, main 517c8ed7c8), keine Änderung am Betrieb
 
 1Cat hat unseren Commit 55818a58d0 aus #2070 zeilengleich über das Sammel-PR #2174 übernommen (Peuqui als Co-Autor, C-ABI 20400). Der Aufmerksamkeits-Kern des DFlash2-Drafters

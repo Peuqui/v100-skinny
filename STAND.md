@@ -11,6 +11,11 @@ so", nicht „wie ist es".
 
 ---
 
+## Nachtrag 24.12.2026: DFlash2-Zähler bei 1Cat gemergt (#2070 über #2174, main 517c8ed7c8), keine Änderung am Betrieb
+
+1Cat hat unseren Commit 55818a58d0 aus #2070 zeilengleich über das Sammel-PR #2174 übernommen (Peuqui als Co-Autor, C-ABI 20400). Der Aufmerksamkeits-Kern des DFlash2-Drafters
+führt seine Split-K-Zähler jetzt im Speicher des Aufrufers; zwei Sitzungen auf einer Karte können sich nicht mehr verzählen. Der Turing-Unterbau von #2070 ist nicht enthalten.
+
 ## Nachtrag 24.12.2026: Router-Korrektur bei 1Cat gemergt (#2167, main dc25bd30a7), keine Änderung am Betrieb
 
 PR #2167 (Kopf 39888b1bb8, auf main 3d6db352c4) behebt falsche Ergebnisse, wenn zwei Streams einer V100 zugleich den MoE-Router oder das schmale W2 benutzen: Der Speicher dafür

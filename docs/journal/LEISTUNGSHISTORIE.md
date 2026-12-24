@@ -1396,6 +1396,6 @@ Stück 2048 mit Kopierweg ist bei 64k 9,8 % schneller, bei kurzen Prompts gleich
 | FP8-W2, I 128, 1 Zeile | µs, weniger ist besser | 8,28 | 8,28 |
 | NVFP4 gruppiert, H 2048, 8 Zeilen | µs, weniger ist besser | 31,95 | 31,96 |
 
-**Aufmerksamkeit im Prefill mit Kopfbreite 256 (v37), noch nicht gesendet**, Basis Stand #1972, Verhältnis der Zeiten (weniger ist besser; `v2-build/turing-v37/pr-nativ/PR.md`):
+**Aufmerksamkeit im Prefill mit Kopfbreite 256 (v37), PR #2169**, Basis Stand #1972, Verhältnis der Zeiten (weniger ist besser; `v2-build/turing-v37/pr-nativ/PR.md`):
 RTX 8000, nativer Turing-Kern samt neuer Aufteilung gegen den Volta-Kern: 444 Formen, Median 0,691, bestes 0,392, schlechtestes 0,785.
 V100, Volta-Kern nur mit neuer Aufteilung: 448 Formen, davon 68 um mehr als 1 % schneller (Median 0,924, bestes 0,594), der Rest innerhalb von 1 %.

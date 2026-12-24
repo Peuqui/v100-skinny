@@ -1402,3 +1402,20 @@ V100, Volta-Kern nur mit neuer Aufteilung: 448 Formen, davon 68 um mehr als 1 % 
 
 **Nativer Turing-Router, PR #2171**, RTX 8000, Volta-Kern gegen nativen Turing-Kern, Verhältnis der Zeiten (weniger ist besser; `v2-build/turing-router/pr-nativ/PR.md`):
 2306 Formen, Median 0,790, bestes 0,626, schlechtestes 0,9999. Falsche Expertenauswahl bei fast gleichen Logits (Zeilen, weniger ist besser): gepackt 12085 gegen 9931, generisch 16596 gegen 13575.
+
+**Nachtrag 24.12., kurzer Zwischentest von glm-neu in C1** (Kopf cf36e975d9, Paket `v2-build/glm-neu/bin-B`, Stück 2048, Prefill-Überlappung ab 1024, Kopierweg an, Entwurf mit 6 Schritten;
+ein Boot, KEIN A/B; Rohdaten `v2-build/glm-neu/zwischentest/laeufe/1224-1757/`). Spalte 23.12.: Arm K2 aus `c1-gesamt`, für „erstes Token“ Prompts gleicher Art, am Ende verschieden lang.
+
+| Größe | Einheit, Richtung | 23.12. (b0b0961ef5) | 24.12. (cf36e975d9) |
+|---|---|---|---|
+| Prefill 8687 Token, Median | s, weniger ist besser | 4,57 (1901 tok/s) | 3,88 (2239 tok/s) |
+| Prefill rund 64k Token | tok/s, mehr ist besser | 2205 (67 698 Token) | 2976 (63 698 Token) |
+| Decode kurz greedy, Median | tok/s, mehr ist besser | 68,61 (14,58 ms) | 67,94 (14,72 ms) |
+| Erstes Token 170k / 283k | s, weniger ist besser | 79,0 / 133,2 | 57,25 / 95,31 |
+| Erstes Token nahe Maximum | s, weniger ist besser | 485,7 (962k) | 339,86 (924 714 Token) |
+| Decode nahe Maximum | tok/s, mehr ist besser | nicht notiert | 56,91 (17,6 ms/Token) |
+| Kontext nach dem Laden | Token, mehr ist besser | 985 552 (Abnahmestand) | 929 616 |
+| Speicherspitze Karte 0 bis 4 | MiB, weniger ist besser | 46927 / 31278 / 46679 / 31314 / 30830 (Abnahmestand) | 47079 / 31468 / 46667 / 31570 / 30778 |
+
+Qualitätsfragen 8 von 8 und Bilder 7 von 7 händisch gelesen, in Ordnung (prime und die Frage mit zwei Bildern enden am Tokenlimit im Denkblock, bis dahin richtig; kuanda zurückgewiesen). Keine Fehler in den Logs.
+Noch 0,13 s über der Grenze von 3,75 s für 8,7k Token; es fehlen die nativen Kerne MX32, MXFP8-Kopf, wq_b, D4, G-1, G-2.

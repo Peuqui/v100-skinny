@@ -16,7 +16,8 @@ so", nicht „wie ist es".
 Drei Boots ohne Abbruchkriterium: 1 Anfrage, 3 Anfragen mit `--hicache-gb 2`, 3 Anfragen mit 16 Decode-Runden. Texte und Bilder händisch gelesen, in Ordnung. Kontext 1 048 576 Token bei
 einer und 1 012 576 bei drei Anfragen. Offen: Prefill 8,7k Token 3,87 s, Peuquis Grenze ist 3,75 s; während eines fremden langen Prompts laufen Antworten fast nicht weiter (1,8 tok/s,
 Lücken bis 5,7 s). Kette `glm-misch`: mit 4 Prefill-Stücken je Schub und 32 Decode-Runden
-14 bis 16 tok/s je Antwort und Lücken bis 3,8 s, der fremde Prompt braucht dafür 36 bis 38 s statt 20 s allein (mit 16 Runden 8,2 bis 9,5 tok/s und 32 bis 33 s). Zahlen: `docs/journal/LEISTUNGSHISTORIE.md` (letzter Abschnitt), Rohdaten `v2-build/glm-abnahme/final/laeufe/`.
+14 bis 16 tok/s je Antwort und Lücken bis 3,8 s, der fremde Prompt braucht dafür 36 bis 38 s statt 20 s allein (mit 16 Runden 8,2 bis 9,5 tok/s und 32 bis 33 s). Peuqui hat am 26.12. diese Einstellung mit
+höchstens drei Anfragen für den GLM-Eintrag festgelegt (Vorlage `v2-build/glm-abnahme/final/eintraege/misch-b4-r32.yaml`); AIfred wird danach auf bis zu drei parallele Anfragen umgebaut. Zahlen: `docs/journal/LEISTUNGSHISTORIE.md` (letzter Abschnitt), Rohdaten `v2-build/glm-abnahme/final/laeufe/`.
 
 ## Nachtrag 24.12.2026: Qwen4-35B V2 liest die PLE-Tabelle von der NVMe
 

@@ -11,6 +11,12 @@ so", nicht „wie ist es".
 
 ---
 
+## Nachtrag 26.12.2026: GLM-5.3-Flash V2 in C1, große Abnahme (e04b4fdbb5), noch NICHT Produktion
+
+Drei Boots ohne Abbruchkriterium: 1 Anfrage, 3 Anfragen mit `--hicache-gb 2`, 3 Anfragen mit 16 Decode-Runden. Texte und Bilder händisch gelesen, in Ordnung. Kontext 1 048 576 Token bei
+einer und 1 012 576 bei drei Anfragen. Offen: Prefill 8,7k Token 3,87 s, Peuquis Grenze ist 3,75 s; während eines fremden langen Prompts laufen Antworten fast nicht weiter (1,8 tok/s,
+Lücken bis 5,7 s), dazu läuft die Kette `glm-misch`. Zahlen: `docs/journal/LEISTUNGSHISTORIE.md` (letzter Abschnitt), Rohdaten `v2-build/glm-abnahme/final/laeufe/`.
+
 ## Nachtrag 24.12.2026: Qwen4-35B V2 liest die PLE-Tabelle von der NVMe
 
 Alle vier Einträge `Qwen4-35B-A3B-FP8-RTX-v2`, `-hostmem`, `-split` und `-V100-v2` zeigen auf `~/.cache/1cat/packs/qwen4-tp2-nvme` (Tabelle `ple_ngram_fp8.bin`

@@ -1419,3 +1419,18 @@ ein Boot, KEIN A/B; Rohdaten `v2-build/glm-neu/zwischentest/laeufe/1224-1757/`).
 
 Qualitätsfragen 8 von 8 und Bilder 7 von 7 händisch gelesen, in Ordnung (prime und die Frage mit zwei Bildern enden am Tokenlimit im Denkblock, bis dahin richtig; kuanda zurückgewiesen). Keine Fehler in den Logs.
 Noch 0,13 s über der Grenze von 3,75 s für 8,7k Token; es fehlen die nativen Kerne MX32, MXFP8-Kopf, wq_b, D4, G-1, G-2.
+
+**Nachtrag 26.12., große Abnahme von GLM-5.3-Flash V2 in C1** (Kopf e04b4fdbb5, je ein Boot, KEIN A/B; Vergleich: Paket f27db29e15 vom 25.12.; Rohdaten `v2-build/glm-abnahme/final/laeufe/`,
+Übersicht `GESAMT-abnahme-1226-0257.md`). Die parallelen Werte vom 25.12. waren Warteschlange (eine Anfrage erlaubt), kein Parallelbetrieb.
+
+| Größe | Einheit, Richtung | 25.12. (1 Anfrage) | 26.12. (1 Anfrage) | 26.12. (3 Anfragen, hicache 2 GB) |
+|---|---|---|---|---|
+| Kontext nach dem Laden | Token, mehr ist besser | 929 616 | 1 048 576 | 1 012 576 |
+| Prefill 8687 Token | s, weniger ist besser | 3,87 (2245 tok/s) | 3,87 (2245 tok/s) | 3,89 (2236 tok/s) |
+| Prefill 63 698 Token | s, weniger ist besser | 21,39 (2978 tok/s) | 21,43 (2972 tok/s) | 21,46 (2969 tok/s) |
+| Decode kurz, Median | tok/s, mehr ist besser | 74,96 (13,3 ms) | 77,31 (12,9 ms) | 77,42 (12,9 ms) |
+| Decode nach 8,7k Token, Median | tok/s, mehr ist besser | 88,79 (11,3 ms) | 91,17 (11,0 ms) | 91,19 (11,0 ms) |
+| Kurze Fragen, 1 / 2 / 3 gleichzeitig, alle Antworten | tok/s, mehr ist besser | 67,54 / 68,09 / 68,60 | nicht gemessen | 70,13 / 113,18 / 126,32 |
+| Prompts 8,7k, 1 / 2 / 3 gleichzeitig, alle Antworten | tok/s, mehr ist besser | 35,67 / 35,07 / 35,93 | nicht gemessen | 36,04 / 43,60 / 45,25 |
+| Eine laufende Antwort neben fremdem Prompt (59 877 Token) | tok/s, mehr ist besser | nicht gemessen | nicht gemessen | 1,81 (4 Runden), 5,72 (16 Runden) |
+| Fremder Prompt dabei, allein 20,45 / 20,62 s | s, weniger ist besser | nicht gemessen | nicht gemessen | 25,40 (4 Runden), 27,03 (16 Runden) |

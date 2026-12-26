@@ -1434,3 +1434,13 @@ Noch 0,13 s über der Grenze von 3,75 s für 8,7k Token; es fehlen die nativen K
 | Prompts 8,7k, 1 / 2 / 3 gleichzeitig, alle Antworten | tok/s, mehr ist besser | 35,67 / 35,07 / 35,93 | nicht gemessen | 36,04 / 43,60 / 45,25 |
 | Eine laufende Antwort neben fremdem Prompt (59 877 Token) | tok/s, mehr ist besser | nicht gemessen | nicht gemessen | 1,81 (4 Runden), 5,72 (16 Runden) |
 | Fremder Prompt dabei, allein 20,45 / 20,62 s | s, weniger ist besser | nicht gemessen | nicht gemessen | 25,40 (4 Runden), 27,03 (16 Runden) |
+
+**Nachtrag 26.12., laufende Antworten neben einem fremden Prompt (59 877 Token), Einstellungen der Schalter** (GLM-5.3-Flash V2 in C1, Kopf e04b4fdbb5, höchstens 3 Anfragen, je ein Boot mit zwei
+Durchgängen, KEIN A/B; Rohdaten `v2-build/glm-abnahme/final/laeufe/misch-*/`, je `TABELLE.md`). Kontext in beiden Läufen 1 012 576 Token. Angaben für 1 / 2 laufende Antworten.
+
+| Einstellung | Decode je Antwort währenddessen, tok/s (mehr ist besser) | längste Lücke, s (weniger ist besser) | fremder Prefill, s (weniger ist besser) | derselbe Prompt allein, s (weniger ist besser) |
+|---|---|---|---|---|
+| `--decode-yield-rounds 16` | 5,77 (173,4 ms) / 6,37 (156,9 ms) | 5,71 / 5,63 | 26,85 (2219 tok/s) / 27,67 (2157 tok/s) | 20,26 (2956 tok/s) |
+| `--prefill-burst-chunks 4 --decode-yield-rounds 16` | 8,18 (122,3 ms) / 9,47 (105,6 ms) | 3,78 / 3,79 | 31,67 (1881 tok/s) / 32,99 (1808 tok/s) | 20,29 (2951 tok/s) |
+
+Ohne fremden Prompt laufen dieselben Antworten mit 82,37 (eine) und 72,50 tok/s (zwei, je Antwort).

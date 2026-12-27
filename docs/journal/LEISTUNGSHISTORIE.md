@@ -1446,3 +1446,19 @@ Durchgängen, KEIN A/B; Rohdaten `v2-build/glm-abnahme/final/laeufe/misch-*/`, j
 
 Ohne fremden Prompt laufen dieselben Antworten mit 82,00 bis 82,37 (eine) und 72,50 tok/s (zwei, je Antwort). Die beiden Durchgänge je Boot unterscheiden sich um höchstens 0,2 tok/s;
 die zweite Hälfte der Kette (Boots in umgekehrter Reihenfolge) ist deshalb entfallen.
+
+**Nachtrag 27.12., GLM-5.3-Flash V2 in C1: native Turing-MoE-Kerne** (neu 003a45b010 gegen alt e04b4fdbb5, A/B/A/B, je Boot höchstens 3 Anfragen, `--hicache-gb 2`, 4 Stücke je Schub, 32 Runden;
+Rohdaten `v2-build/glm-abnahme/final/laeufe/`, Übersicht `GESAMT-kerne-1227-0700.md`)
+
+| Größe | Einheit, Richtung | neu 04:21 | alt 05:15 | neu 05:59 | alt 06:38 |
+| --- | --- | --- | --- | --- | --- |
+| Decode kurz, Median | tok/s, mehr ist besser | 77,98 (12,8 ms) | 76,82 (13,0 ms) | 77,73 (12,9 ms) | 76,64 (13,0 ms) |
+| Decode nach 8,7k Token | tok/s, mehr ist besser | 91,74 (10,9 ms) | 91,38 (10,9 ms) | 91,56 (10,9 ms) | 91,12 (11,0 ms) |
+| Prefill 8 687 Token | s, weniger ist besser | 3,87 (2 243 tok/s) | 3,88 (2 237 tok/s) | 3,87 (2 243 tok/s) | 3,88 (2 238 tok/s) |
+| Prefill 63 698 Token | s, weniger ist besser | 21,50 (2 963 tok/s) | 21,44 (2 971 tok/s) | 21,37 (2 981 tok/s) | 21,40 (2 977 tok/s) |
+| Erstes Token bei 1 007 708 Token | min, weniger ist besser | 6:16 (2 679 tok/s) | 6:17 (2 669 tok/s) | 6:16 (2 679 tok/s) | 6:17 (2 669 tok/s) |
+| Decode nahe dem Maximum | tok/s, mehr ist besser | 78,12 (12,8 ms) | 78,19 (12,8 ms) | 78,55 (12,7 ms) | 78,26 (12,8 ms) |
+| Kurze Fragen, 2 gleichzeitig, gesamt | tok/s, mehr ist besser | 113,16 | 112,49 | 112,94 | 112,60 |
+| Kurze Fragen, 3 gleichzeitig, gesamt | tok/s, mehr ist besser | 123,12 | 126,49 | 122,98 | 126,52 |
+
+Die letzte Zeile hängt am Scheduler, nicht am Kern: Eine kurze Frage wartete 1,47 s statt 0,61 s auf ihr erstes Token, weil ein kleiner Prompt nach einem fremden Prefill fest 1,5 s abwartet.

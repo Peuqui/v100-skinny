@@ -11,6 +11,13 @@ so", nicht „wie ist es".
 
 ---
 
+## Nachtrag 27.12.2026: GLM-5.3-Flash V2 in C1 mit nativen Turing-MoE-Kernen (003a45b010) abgenommen, noch NICHT Produktion
+
+Vier Boots neu/alt/neu/alt gegen e04b4fdbb5 mit der Einstellung des Eintrags (drei Anfragen, `--hicache-gb 2`, 4 Stücke je Schub, 32 Runden), kein Abbruchkriterium, Texte und Bilder händisch gelesen.
+Tempo praktisch gleich: Decode kurz 77,98/77,73 gegen 76,82/76,64 tok/s, Prefill 8,7k Token 3,87/3,87 gegen 3,88/3,88 s, Kontext 1 012 576 Token. Der Verdacht, die Bit-Ebenen der Expertenskalen
+rechneten auf der RTX falsch, ist widerlegt (Fehler im Messprogramm; Bench 6/6 bytegleich, CPU-Referenz stimmt). 1Cat hat am 27.12. ein eigenes Turing-Backend gemergt (#2286, `csrc/sm75`):
+Vor der GLM-PR-Serie wird je Baustein entschieden, welcher Kern bleibt (`v2-build/turing-main/LAGE.md`). Zahlen: `docs/journal/LEISTUNGSHISTORIE.md`, Rohdaten `v2-build/glm-abnahme/final/laeufe/GESAMT-kerne-1227-0700.md`.
+
 ## Nachtrag 26.12.2026: GLM-5.3-Flash V2 in C1, große Abnahme (e04b4fdbb5), noch NICHT Produktion
 
 Drei Boots ohne Abbruchkriterium: 1 Anfrage, 3 Anfragen mit `--hicache-gb 2`, 3 Anfragen mit 16 Decode-Runden. Texte und Bilder händisch gelesen, in Ordnung. Kontext 1 048 576 Token bei

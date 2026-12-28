@@ -11,6 +11,13 @@ so", nicht „wie ist es".
 
 ---
 
+## Nachtrag 28.12.2026: GLM-Zielbaum auf main 008994d2ff2 (58e2dfb4cc) läuft voll durch, Hänger behoben, noch NICHT Produktion
+Ein Boot in C1 mit der Einstellung des GLM-Eintrags (kein A/B), alle 13 Schritte rc=0, Rohdaten `v2-build/glm-abnahme/final/laeufe/ziel2/1228-0659`. Der Hänger bei Prefill-Schritten um 53 bis 63 Token (Sendeschranke
+zählte die Zusatzspuren nur beim Empfänger) ist mit 58e2dfb4cca weg: chatprefix 29 Anfragen und die Probe mit 50 bis 66 Token ohne Hänger, der Fünf-Karten-Test scheitert ohne den Fix. Kontext 1 003 120 Token,
+Prefill 64k 18,46 s (3 450 tok/s), Maximum 5:25 min (3 073 tok/s), Entwurfsrunde greedy 37,5 ms (77,21 tok/s). Alle acht Qualitätsantworten gelesen: Ergebnisse richtig, prime endet wie früher an 3000 Token, zug schreibt im
+Zwischenschritt 3,46 periodisch statt 3,416 periodisch (Endergebnis 84 km/h stimmt; die Stände vom 25. bis 27.12. schrieben 3,4167). Vor der Produktion: GSM8K gegen den alten Stand und ein Abschlusslauf mit den eingereichten PR-Fassungen.
+Die PR-Serie (41 Pakete) steht in `v2-build/glm-serie/schnitt3/PLAN.md`.
+
 ## Nachtrag 27.12.2026: GLM-5.3-Flash V2 in C1 mit nativen Turing-MoE-Kernen (003a45b010) abgenommen, noch NICHT Produktion
 
 Vier Boots neu/alt/neu/alt gegen e04b4fdbb5 mit der Einstellung des Eintrags (drei Anfragen, `--hicache-gb 2`, 4 Stücke je Schub, 32 Runden), kein Abbruchkriterium, Texte und Bilder händisch gelesen.

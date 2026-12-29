@@ -11,6 +11,11 @@ so", nicht „wie ist es".
 
 ---
 
+## Nachtrag 30.12.2026: GLM aus der PR-Serie (S35, 722b282684a) läuft erstmals als ganze Pipeline, noch NICHT Produktion
+Ein Boot in C1, drei Anfragen, ohne Spekulation, Präfix-Cache, Bilder und Überlappung (kommen mit S36 bis S41), kein A/B; die RTX-Bibliothek enthält die noch nicht gemergten S19-Kerne. Alle Schritte rc=0, Texte gelesen.
+Decode 43,2 tok/s bei 170k, 39,8 tok/s bei 1 043 166 Token; dort erstes Token nach 6:51 min (2 538 tok/s). KV für 1 146 512 Token. Auf den V100 knapp: Karte 1 486 MiB und Karte 3 316 MiB frei.
+Einzelheiten `v2-build/glm-serie/schnitt3/S35/STAND.md`, Rohdaten `v2-build/glm-m-boot/s35/abnahme/1230-0016`.
+
 ## Nachtrag 28.12.2026: GLM-Zielbaum auf main 008994d2ff2 (58e2dfb4cc) läuft voll durch, Hänger behoben, noch NICHT Produktion
 Ein Boot in C1 mit der Einstellung des GLM-Eintrags (kein A/B), alle 13 Schritte rc=0, Rohdaten `v2-build/glm-abnahme/final/laeufe/ziel2/1228-0659`. Der Hänger bei Prefill-Schritten um 53 bis 63 Token (Sendeschranke
 zählte die Zusatzspuren nur beim Empfänger) ist mit 58e2dfb4cca weg: chatprefix 29 Anfragen und die Probe mit 50 bis 66 Token ohne Hänger, der Fünf-Karten-Test scheitert ohne den Fix. Kontext 1 003 120 Token,

@@ -12,7 +12,7 @@ so", nicht „wie ist es".
 ---
 
 ## Nachtrag 01.01.2027: GLM aus der PR-Serie spekuliert mit DFlash2 (S36, a982ce057e8), noch NICHT Produktion
-Drei Boots in C1 (ohne, mit, ohne Entwerfer), je ein Boot, kein A/B/A/B; alle Schritte rc=0, Texte gelesen. Einzelanfragen und Qualitätsfragen in allen drei Boots zeichengleich; gleichzeitige Anfragen: 4 von 6 Texten
+Drei Boots in C1 (ohne, mit, ohne Entwerfer), je ein Boot, kein A/B/A/B; alle Schritte rc=0, Texte gelesen (5 von 8 Qualitätsfragen fehlerfrei; prime endet im Denkteil, zug mit falscher Zwischenzahl, kuanda mit falschem Parteigründer, in allen Boots gleich). Einzelanfragen und Qualitätsfragen in allen drei Boots zeichengleich; gleichzeitige Anfragen: 4 von 6 Texten
 anders mit gegen ohne, 1 von 6 ohne gegen ohne (Ursache offen). Mit gegen ohne Entwerfer, Decode in tok/s (mehr ist besser): kurz 79,5 gegen 46,5, nach 8,7k Token 96,7 gegen 45,6, bei 1 041 602 Token 59,6 gegen 40,9.
 Erstes Token (weniger ist besser): 8,7k 4,18 gegen 4,05 s, 64k 23,9 gegen 23,1 s, 1 041 602 Token 7:02 gegen 6:48 min. Gegen den alten Zielbaum vom 25.12. noch langsamer: Prefill 64k +11,5 %; Prefill-Überlappung (S41) fehlt noch.
 Rohdaten `v2-build/glm-m-boot/n0101-s36/abnahme-{nospec,spec,nospec2}`.

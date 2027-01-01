@@ -11,6 +11,12 @@ so", nicht „wie ist es".
 
 ---
 
+## Nachtrag 01.01.2027: GLM aus der PR-Serie spekuliert mit DFlash2 (S36, a982ce057e8), noch NICHT Produktion
+Drei Boots in C1 (ohne, mit, ohne Entwerfer), je ein Boot, kein A/B/A/B; alle Schritte rc=0, Texte gelesen. Einzelanfragen und Qualitätsfragen in allen drei Boots zeichengleich; gleichzeitige Anfragen: 4 von 6 Texten
+anders mit gegen ohne, 1 von 6 ohne gegen ohne (Ursache offen). Mit gegen ohne Entwerfer, Decode in tok/s (mehr ist besser): kurz 79,5 gegen 46,5, nach 8,7k Token 96,7 gegen 45,6, bei 1 041 602 Token 59,6 gegen 40,9.
+Erstes Token (weniger ist besser): 8,7k 4,18 gegen 4,05 s, 64k 23,9 gegen 23,1 s, 1 041 602 Token 7:02 gegen 6:48 min. Gegen den alten Zielbaum vom 25.12. noch langsamer: Prefill 64k +11,5 %; Prefill-Überlappung (S41) fehlt noch.
+Rohdaten `v2-build/glm-m-boot/n0101-s36/abnahme-{nospec,spec,nospec2}`.
+
 ## Nachtrag 30.12.2026: GLM aus der PR-Serie (S35, 722b282684a) läuft erstmals als ganze Pipeline, noch NICHT Produktion
 Ein Boot in C1, drei Anfragen, ohne Spekulation, Präfix-Cache, Bilder und Überlappung (kommen mit S36 bis S41), kein A/B; die RTX-Bibliothek enthält die noch nicht gemergten S19-Kerne. Alle Schritte rc=0, Texte gelesen.
 Decode 43,2 tok/s bei 170k, 39,8 tok/s bei 1 043 166 Token; dort erstes Token nach 6:51 min (2 538 tok/s). KV für 1 146 512 Token. Auf den V100 knapp: Karte 1 486 MiB und Karte 3 316 MiB frei.

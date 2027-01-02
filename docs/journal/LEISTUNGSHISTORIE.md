@@ -1302,8 +1302,8 @@ Entwurf V2: INT8-Drafter (`drafter-pack-int8`), adaptive Prüflänge (Vorgabe), 
 |---|---|---|---|---|
 | Boot bis erste Antwort | s, weniger ist besser | — | 207 (3:27 min) | `arm-v2-spec.log` |
 | Prefill 8687 Token | s, weniger ist besser | 3,75–3,79 (2310 tok/s) | 2,94 mit Entwurf (2959 tok/s), 2,78 ohne (3122 tok/s) | `arm-v2-spec.log`, `arm-v2-nospec.log` |
-| Decode kurz greedy, 192 Token | tok/s, mehr ist besser | 48,4–50,8 (Historie 51,16) | 74,66 (63,4/74,7/74,8) | `arm-v2-spec.log` |
-| Decode lang nach 8687 Token Prompt | tok/s, mehr ist besser | 57,7–62,3 | 71,9 | `arm-v2-spec.log` |
+| Decode kurz greedy, 192 Token | tok/s, mehr ist besser | 48,4–49,3 (v18, 14. und 15.12.; v17c bis 50,8) (Historie 51,16) | 74,66 (63,4/74,7/74,8) | `arm-v2-spec.log` |
+| Decode lang nach 8687 Token Prompt | tok/s, mehr ist besser | 57,5–66,4 (v18, Läufe vom 14. und 15.12.) | 71,9 | `arm-v2-spec.log` |
 | Decode kurz ohne Spekulation | tok/s, mehr ist besser | 28,12 (35,6 ms/Token) | 34,01 (29,4 ms/Token), +21 % | `arm-v2-nospec.log` |
 | Spec-Probe greedy (16 Anfragen): angenommen je Runde | Token je Runde, mehr ist besser | 1,80 | 2,03 | `v2-spec/spec_probe.json` |
 | Spec-Probe greedy: Rundenzeit | ms, weniger ist besser | 53,7 | 50,4 | dto. |
@@ -1318,7 +1318,7 @@ Entwurf V2: INT8-Drafter (`drafter-pack-int8`), adaptive Prüflänge (Vorgabe), 
 | Erstes Token, Prompt 170k | s, weniger ist besser | 60,3–60,6 | 39,1–39,2 | dto. |
 | Erstes Token, Prompt 283k | s, weniger ist besser | 102,7–103,2 | 68,6 | dto. |
 | Erstes Token, Prompt 516 196 (derselbe Text wie V1) | s, weniger ist besser | 193,3–194,2 | 138,6 | `arm-v2-d.log` |
-| Decode je Runde bei 516 196 Token | ms, weniger ist besser | 70,0–73,7 | 66,1 (56,4 tok/s gegen 58,1–58,9) | dto. |
+| Decode je Runde bei 516 196 Token | ms, weniger ist besser | 63,1–74,1 (v18, Läufe vom 14. und 15.12.) | 66,1 (56,4 tok/s gegen 43,3–59,6) | dto. |
 | Erstes Token, Prompt 573k / 1,03 Mio | s, weniger ist besser | (über V1-Maximalkontext) | 164,2 / 365,4 | `arm-v2-spec-b.log`, `arm-v2-spec.log` |
 | KV-Kapazität | Token, mehr ist besser | 578 996 | 1 051 712 (INT8 je Token und Kopf), `max_context` 1 048 576 | Stage-Logs `~/.cache/1cat/logs/glm53-pp5/` |
 | `memory.used` Spitze Karte 0/1/2/3/4 (Boot + Messung) | MiB, weniger ist besser | 47 775–47 895 / 30 028–30 410 / 45 853–46 525 / 30 084 / 30 050–30 450 | 47 803 / 31 824 / 46 361 / 31 124 / 31 156 (ohne Entwurf 47 537 / 31 776 / 43 763 / 30 992 / 30 992) | `arm-v2-spec.log`, `arm-v2-nospec.log` |

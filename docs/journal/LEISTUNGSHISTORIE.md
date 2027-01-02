@@ -1462,3 +1462,16 @@ Rohdaten `v2-build/glm-abnahme/final/laeufe/`, Übersicht `GESAMT-kerne-1227-070
 | Kurze Fragen, 3 gleichzeitig, gesamt | tok/s, mehr ist besser | 123,12 | 126,49 | 122,98 | 126,52 |
 
 Die letzte Zeile hängt am Scheduler, nicht am Kern: Eine kurze Frage wartete 1,47 s statt 0,61 s auf ihr erstes Token, weil ein kleiner Prompt nach einem fremden Prefill fest 1,5 s abwartet.
+
+**Nachtrag 02.01.2027, GLM-5.3-Flash V2 in C1: Produktionspaket** (`v2-prod`, ff03bfefd7d, je ein Boot, kein A/B/A/B; höchstens 3 Anfragen, `--hicache-gb 2`, 4 Stücke je Schub, 32 Runden;
+Rohdaten `v2-build/glm-m-boot/prod-umstellung/kontrolle/0102-1126`, `v2-build/glm-m-boot/n0101-abnahme/abnahme-x3/0102-1004`, Vergleich `v2-build/glm-neu-main/abnahme/laeufe/`)
+
+| Größe | Einheit, Richtung | Paket 02.01. | Abnahme x3 02.01. | 25.12. (f27db29e15) |
+| --- | --- | --- | --- | --- |
+| Kontext | Token, mehr ist besser | 1 035 792 | 1 035 792 | 882 304 |
+| Prefill 8 687 Token | s, weniger ist besser | 3,36 (2 587 tok/s) | 3,36 (2 584 tok/s) | 3,87 (2 245 tok/s) |
+| Prefill 63 698 Token | s, weniger ist besser | 18,54 (3 435 tok/s) | 18,50 (3 444 tok/s) | 21,39 (2 978 tok/s) |
+| Decode kurz, Median | tok/s, mehr ist besser | 82,18 (12,2 ms) | 81,77 (12,2 ms) | 74,96 (13,3 ms) |
+| Decode nach 8,7k Token | tok/s, mehr ist besser | 98,08 (10,2 ms) | 98,04 (10,2 ms) | 88,79 (11,3 ms) |
+
+Langkontext bei 1 043 166 Token mit einer Anfrage (Arm x1): 45,6 ms je Runde, 110 Runden, 79,5 tok/s; am 26.12. 44,3 ms, 146 Runden, 61,7 tok/s. Das Tempo nahe dem Maximum schwankt also mit der Annahme, nicht mit der Rundenzeit.

@@ -11,6 +11,21 @@ so", nicht „wie ist es".
 
 ---
 
+## Nachtrag 02.01.2027: GLM läuft im Betrieb auf V2 (Paket `v2-prod`, ff03bfefd7d, Tag `verified-2027-01-02-v2-glm-prod`)
+Eintrag `GLM-5.3-Flash-320B-A18B-NVFP4-DFlash2-v2` in llama-swap: C1, höchstens drei Anfragen, `--hicache-gb 2`, 4 Stücke je Schub, 32 Runden. Der V1-Eintrag bleibt, bis AIfred V2-Einträge lesen kann. Seit dem dauerhaften Eintragen nicht erneut gebootet.
+Abnahme (vier Arme an 706e3bad4a2) und Kontrolllauf des Pakets ohne Abbruchkriterium, `quality.json` beider Läufe bytegleich. Kontrolllauf: Kontext 1 035 792 Token, Prefill 8,7k 3,36 s (2 587 tok/s), 64k 18,54 s (3 435 tok/s), Decode kurz 82,18 tok/s (12,2 ms), nach 8,7k Token 98,08 tok/s (10,2 ms).
+Bekannt: `prime` endet am Längenlimit von 3000 Token. Der Messwert „Decode nahe dem Maximum“ (58,47 tok/s) ist eine Stichprobe von 128 Token und hängt an der Zahl der Entwurfsrunden; die Langkontext-Messung des Arms x1 bei 1 043 166 Token hat 45,6 ms je Runde und 79,5 tok/s (26.12.: 44,3 ms und 61,7 tok/s).
+Rücksprung: `~/.cache/prod-switch-2026-09-29/config.yaml.vor-glm-v2-2027-01-02` und `v2-prod-vor-2027-01-02` daneben. Rohdaten `v2-build/glm-m-boot/prod-umstellung/kontrolle/0102-1126` und `v2-build/glm-m-boot/n0101-abnahme/abnahme-*`.
+
+## Nachtrag 01.01.2027: andere Texte bei gleichzeitigen GLM-Anfragen sind Rundung, kein Fehler
+Ohne Präfix-Cache belegt: Die Abweichung entsteht nur im gemeinsamen Prefill mehrerer Prompts (andere Zeilenzahl, 27 von 46 Messpunkten rechnen zeilenabhängig). Decode und Prüfschritt rechnen in C1 bei bis zu drei Anfragen je Schritt genau eine (`pp_worker/radix_sync.rs`, `plan_micro_batches`). Alle 10 beobachteten Textfassungen Token für Token
+nachgestellt; andere Inhalte der Nachbaranfragen ändern 0 Zeilen. Ein Prompt je Prefill-Schritt würde ohne Präfix-Cache gleiche Texte geben, Kosten bei drei kurzen Prompts einmalig rund 83 ms (Summe der Stufen); nicht umgesetzt. Nicht gemessen: gemeinsamer Prefill über 2048 Token und der Fall mit Präfix-Cache. Einzelheiten `v2-build/review/parallel-abweichung/STAND.md`.
+
+## Nachtrag 01.01.2027: GLM aus der PR-Serie mit Präfix-Wiederverwendung (S37, #2524, 1d8aafa39c7), noch NICHT Produktion
+Vier Boots in C1 (mit und ohne Entwerfer, mit und ohne Präfix-Cache), je ein Boot, kein A/B/A/B; Modelllauf an bd229e404db (außerhalb der Tests nur Kommentare und der Wortlaut einer Meldung anders). Zeit bis zum ersten Token mit Entwerfer, mit gegen ohne Cache (weniger ist besser):
+rund 29 800 Token wiederholt 0,10 bis 0,12 gegen 11,77 bis 11,84 s, andere Frage am Ende desselben Dokuments 3,91 bis 3,95 gegen 11,78 bis 11,84 s; 62 372 Token wiederholt 0,07 gegen 23,48 s. Ein Treffer gibt denselben Text wie die erste Rechnung (3 von 3 je Boot).
+Kontext 1 035 792 Token mit und 973 568 ohne Entwerfer (Testpaket enthält den Bildteil, den erst #2430 einplant). Kartentests 98 von 98 je Kartenart. Rohdaten `v2-build/glm-m-boot/n0101-s37/`, Quellenliste `v2-build/glm-serie/schnitt3/S37/ENDPRUEFUNG.md`.
+
 ## Nachtrag 01.01.2027: GLM aus der PR-Serie spekuliert mit DFlash2 (S36, a982ce057e8), noch NICHT Produktion
 Drei Boots in C1 (ohne, mit, ohne Entwerfer), je ein Boot, kein A/B/A/B; alle Schritte rc=0, Texte gelesen (5 von 8 Qualitätsfragen fehlerfrei; prime endet im Denkteil, zug mit falscher Zwischenzahl, kuanda mit falschem Parteigründer, in allen Boots gleich). Einzelanfragen und Qualitätsfragen in allen drei Boots zeichengleich; gleichzeitige Anfragen: 4 von 6 Texten
 anders mit gegen ohne, 1 von 6 ohne gegen ohne (Ursache offen). Mit gegen ohne Entwerfer, Decode in tok/s (mehr ist besser): kurz 79,5 gegen 46,5, nach 8,7k Token 96,7 gegen 45,6, bei 1 041 602 Token 59,6 gegen 40,9.
